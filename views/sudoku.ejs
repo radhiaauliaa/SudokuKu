@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SudokuKu — <%= title %></title>
+  <meta name="theme-color" content="#667eea">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="stylesheet" href="/css/gaya.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <nav class="navbar">
+      <div class="logo">🎮 SudokuKu</div>
+      <ul class="nav-menu">
+        <li><a href="/">Beranda</a></li>
+        <li><a href="/sudoku" style="color: #667eea; font-weight: bold;">Main</a></li>
+        <li><a href="/leaderboard">Leaderboard</a></li>
+        <li><a href="/profil">Profil (<%= namaLengkap %>)</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Pesan Container -->
+    <div id="pesan-container"></div>
+
+    <!-- Game Card -->
+    <div class="card">
+      <div class="card-header text-center">
+        <h1 class="card-title">🎯 Permainan Sudoku</h1>
+        <p class="card-subtitle">Selesaikan puzzle dan raih skor tertinggi!</p>
+      </div>
+
+      <!-- Tingkat Kesulitan -->
+      <div class="tingkat-kesulitan">
+        <button id="btn-mudah" class="btn btn-secondary btn-small">Mudah</button>
+        <button id="btn-sedang" class="btn btn-primary btn-small">Sedang</button>
+        <button id="btn-sulit" class="btn btn-secondary btn-small">Sulit</button>
+      </div>
+
+      <!-- Timer -->
+      <div class="timer" id="timer">00:00</div>
+
+      <!-- Papan Sudoku -->
+      <div id="papan-sudoku" class="papan-sudoku"></div>
+
+      <!-- Keypad Angka -->
+      <div class="keypad-angka">
+        <button class="btn-keypad btn-hapus" onclick="hapusAngkaViaKeypad()" style="width: 100%; margin-bottom: 0.75rem;">
+          🗑️ Hapus
+        </button>
+        <div class="keypad-container">
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(1)">1</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(2)">2</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(3)">3</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(4)">4</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(5)">5</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(6)">6</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(7)">7</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(8)">8</button>
+          <button class="btn-keypad" onclick="inputAngkaViaKeypad(9)">9</button>
+        </div>
+      </div>
+
+      <!-- Error Counter & Submit -->
+      <div class="error-counter-section">
+        <div class="error-counter">
+          <span>❌ Kesalahan: </span>
+          <span id="error-count" class="error-count-badge">0</span>
+          <span> / 3</span>
+        </div>
+      </div>
+
+      <!-- Game Controls -->
+      <div class="game-controls">
+        <button id="btn-papan-baru" class="btn btn-primary">
+          🎲 Puzzle Baru
+        </button>
+        <button id="btn-cek-jawaban" class="btn btn-secondary">
+          ✓ Cek Jawaban
+        </button>
+        <button id="btn-submit-jawaban" class="btn btn-success">
+          ✅ Submit Jawaban Final
+        </button>
+        <button id="btn-reset" class="btn btn-secondary">
+          🔄 Reset
+        </button>
+        <button id="btn-selesaikan" class="btn btn-danger">
+          📋 Lihat Solusi
+        </button>
+      </div>
+
+      <!-- Instruksi -->
+      <div class="tips-section">
+        <h3 class="tips-title">💡 Tips Bermain:</h3>
+        <ul class="tips-list">
+          <li>Gunakan <strong>Arrow Keys</strong> untuk navigasi antar sel</li>
+          <li>Tekan <strong>Delete/Backspace</strong> untuk menghapus angka</li>
+          <li>Klik tombol <strong>💬 Chatbot</strong> untuk bantuan realtime</li>
+          <li>Ketik <strong>"hint"</strong> di chatbot untuk mendapat petunjuk</li>
+          <li>Selesaikan secepat mungkin untuk skor lebih tinggi!</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <!-- Chatbot Toggle Button -->
+  <button id="chatbot-toggle-btn" class="chatbot-toggle-btn" onclick="alihChatbot()">
+    💬
+  </button>
+
+  <!-- Chatbot Container -->
+  <div id="chatbot-container" class="chatbot-container chatbot-hidden">
+    <div class="chatbot-header">
+      <h3 style="margin: 0;">💬 Chatbot SudokuKu</h3>
+      <button class="chatbot-toggle" id="chatbot-toggle" onclick="alihChatbot()">✕</button>
+    </div>
+    
+    <div class="chatbot-quick">
+      <h4>Pertanyaan cepat</h4>
+      <div class="quick-list">
+        <button class="btn btn-secondary btn-small" onclick="kirimPesanKeChatbot('hint', null, {quick: true})">💡 Minta hint</button>
+        <button class="btn btn-secondary btn-small" onclick="kirimPesanKeChatbot('cek jawaban', null, {quick: true})">✓ Cek jawaban</button>
+        <button class="btn btn-secondary btn-small" onclick="kirimPesanKeChatbot('solusi', null, {quick: true})">📋 Tampilkan solusi</button>
+        <button class="btn btn-secondary btn-small" onclick="kirimPesanKeChatbot('cara main', null, {quick: true})">📖 Cara main</button>
+        <button class="btn btn-secondary btn-small" onclick="kirimPesanKeChatbot('strategi sudoku sulit', null, {quick: true})">🧠 Strategi tingkat sulit</button>
+      </div>
+    </div>
+    
+    <div id="chatbot-messages" class="chatbot-messages">
+      <!-- Pesan akan ditambahkan di sini oleh JavaScript -->
+    </div>
+    
+    <div class="chatbot-input">
+      <form id="form-chatbot" style="display: flex; gap: 0.5rem; width: 100%;">
+        <input 
+          type="text" 
+          id="input-chatbot" 
+          placeholder="Ketik pesan atau 'hint'..." 
+          autocomplete="off"
+        >
+        <button type="submit" class="btn btn-primary btn-small">Kirim</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Pengikatan cadangan: memastikan tombol toggle tetap bekerja walau terjadi error JS lain
+    (function() {
+      function fallbackToggle(forceState) {
+        const kontainer = document.getElementById('chatbot-container');
+        const btnToggle = document.getElementById('chatbot-toggle-btn');
+        if (!kontainer) return;
+
+        const isHidden = kontainer.classList.contains('chatbot-hidden') || kontainer.style.display === 'none';
+        const targetOpen = forceState === true ? true : forceState === false ? false : isHidden;
+
+        if (targetOpen) {
+          kontainer.classList.remove('chatbot-hidden');
+          kontainer.style.display = 'block';
+          if (btnToggle) btnToggle.classList.add('chatbot-hidden');
+        } else {
+          kontainer.classList.add('chatbot-hidden');
+          kontainer.style.display = 'none';
+          if (btnToggle) btnToggle.classList.remove('chatbot-hidden');
+        }
+      }
+
+      // Jika alihChatbot belum terdefinisi (karena error muat script), pakai fallback
+      if (typeof window.alihChatbot !== 'function') {
+        window.alihChatbot = fallbackToggle;
+      }
+
+      // Pastikan tombol terhubung
+      window.addEventListener('DOMContentLoaded', () => {
+        const btnFloating = document.getElementById('chatbot-toggle-btn');
+        const btnClose = document.getElementById('chatbot-toggle');
+
+        if (btnFloating && !btnFloating.dataset.bound) {
+          btnFloating.dataset.bound = '1';
+          btnFloating.addEventListener('click', () => window.alihChatbot());
+        }
+
+        if (btnClose && !btnClose.dataset.bound) {
+          btnClose.dataset.bound = '1';
+          btnClose.addEventListener('click', () => window.alihChatbot(false));
+        }
+      });
+    })();
+  </script>
+
+  <!-- Scripts -->
+  <script src="/js/sudoku-frontend.js"></script>
+  <script src="/js/chatbot-client.js"></script>
+  <!-- Footer -->
+  <footer style="text-align: center; padding: 2rem; color: white; margin-top: 3rem;">
+    <p>&copy; 2025 SudokuKu - Platform Permainan Sudoku Terbaik</p>
+    <p style="margin-top: 0.5rem; font-size: 0.9rem;">
+      Dibuat oleh <strong>Setya</strong>, <strong>Radhia</strong>, dan <strong>Syahid</strong> — untuk memenuhi tugas akhir matkul Pemrograman Jaringan
+    </p>
+  </footer>
+</body>
+</html>
